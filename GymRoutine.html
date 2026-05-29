@@ -1,0 +1,829 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Non-Competing Giant Circuit</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #111;
+      --surface: #1c1c1e;
+      --surface2: #2a2a2e;
+      --accent: #f97316;
+      --accent-dark: #7c3a0e;
+      --text: #f0f0f0;
+      --text-dim: #888;
+      --text-muted: #555;
+      --star: #fbbf24;
+      --border: #2e2e32;
+      --blue: #60a5fa;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --pink: #f472b6;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      line-height: 1.4;
+    }
+    /* ──────────── HEADER ──────────── */
+    header {
+      background: #000;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 10px 14px 8px;
+    }
+    header h1 {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .week-toggle {
+      display: flex;
+      gap: 8px;
+    }
+    .week-btn {
+      flex: 1;
+      padding: 7px 0;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-dim);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .18s;
+      letter-spacing: .3px;
+    }
+    .week-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    /* ──────────── DAY NAV ──────────── */
+    .day-nav {
+      display: flex;
+      gap: 6px;
+      padding: 8px 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: #000;
+      border-bottom: 1px solid var(--border);
+    }
+    .day-nav::-webkit-scrollbar { display: none; }
+    .day-pill {
+      flex-shrink: 0;
+      min-width: 56px;
+      padding: 5px 10px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-dim);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .18s;
+      text-align: center;
+      line-height: 1.3;
+    }
+    .day-pill .pill-sub { font-size: 10px; font-weight: 400; display: block; }
+    .day-pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    /* ──────────── MAIN CONTENT ──────────── */
+    .content {
+      padding: 14px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    /* ──────────── DAY HEADER ──────────── */
+    .day-header { margin-bottom: 14px; }
+    .day-header h2 {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .cardio-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      background: #0d2745;
+      border: 1px solid #1e4a7e;
+      font-size: 12px;
+      color: var(--blue);
+      font-weight: 600;
+    }
+    /* ──────────── CIRCUIT BLOCK ──────────── */
+    .circuit {
+      margin-bottom: 14px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .circuit-header {
+      padding: 9px 14px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .circuit-header .ch-muscles {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      opacity: .8;
+      margin-top: 1px;
+    }
+    .c1 .circuit-header { background: #0f2a45; color: var(--blue); border-bottom: 1px solid #1e3a5e; }
+    .c2 .circuit-header { background: #0f3020; color: var(--green); border-bottom: 1px solid #1a4a2e; }
+    .c3 .circuit-header { background: #3d2508; color: var(--amber); border-bottom: 1px solid #5a3810; }
+    .cabs .circuit-header { background: #3d0f28; color: var(--pink); border-bottom: 1px solid #5a1838; }
+    .circuit-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: var(--surface2);
+      font-size: 11px;
+      color: var(--text-dim);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .sets-pill {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 10px;
+      background: var(--accent-dark);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 11px;
+    }
+    .circuit-meta .sep { color: var(--text-muted); }
+    .exercise-list { background: var(--surface); }
+    /* ──────────── EXERCISE ITEM ──────────── */
+    .ex-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 14px;
+      border-top: 1px solid var(--border);
+    }
+    .ex-item:first-child { border-top: none; }
+    .ex-num {
+      flex-shrink: 0;
+      min-width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--surface2);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .ex-gif {
+      flex-shrink: 0;
+      width: 80px;
+      height: 80px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface2);
+      position: relative;
+    }
+    .ex-gif img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .gif-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      gap: 2px;
+    }
+    .gif-fallback span { font-size: 10px; color: var(--text-muted); }
+    .ex-info { flex: 1; min-width: 0; }
+    .ex-name {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 5px;
+    }
+    .star-icon { color: var(--star); font-size: 13px; flex-shrink: 0; }
+    .ex-muscle {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 3px;
+    }
+    .ex-reps {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 4px;
+      padding: 2px 9px;
+      background: var(--surface2);
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    /* ──────────── ALT TOGGLE BUTTON ──────────── */
+    .alt-toggle {
+      flex-shrink: 0;
+      padding: 1px 7px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .18s;
+      letter-spacing: .3px;
+      line-height: 1.7;
+      white-space: nowrap;
+    }
+    .alt-toggle:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .alt-toggle.is-alt {
+      background: var(--accent-dark);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    /* ──────────── FOOTER ──────────── */
+    footer {
+      padding: 28px 16px 20px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+    footer a { color: #555; }
+    /* ──────────── SPINNER ──────────── */
+    .loading-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      gap: 12px;
+      color: var(--text-dim);
+    }
+    .spin {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Non-Competing Giant Circuit</h1>
+  <div class="week-toggle">
+    <button class="week-btn active" id="w1btn" onclick="switchWeek(1)">Week 1 · Days 1–5</button>
+    <button class="week-btn" id="w2btn" onclick="switchWeek(2)">Week 2 · Days 6–10</button>
+  </div>
+</header>
+
+<div class="day-nav" id="dayNav"></div>
+
+<div class="content" id="content">
+  <div class="loading-wrap"><div class="spin"></div><span>Loading...</span></div>
+</div>
+
+<footer>
+  Non-Competing Giant Circuit · 10-day cycle · Repeat after Day 10<br>
+  ★ = Foundational exercises &nbsp;·&nbsp; Alt = alternative for gyms without that machine<br>
+  GIFs: <a href="https://github.com/JahelCuadrado/ExerciseGymGifsDB">ExerciseGymGifsDB</a>
+</footer>
+
+<script>
+const BASE = "https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0";
+
+// Each circuit uses c-class index (0=c1, 1=c2, 2=c3, 3=cabs)
+// Each exercise: { n, m, r, star?, gif, alt? }
+const ROUTINE = [
+  /* ───────────────────────── DAY 1 ───────────────────────── */
+  {
+    day: 1, week: 1, weekday: "Monday",
+    circuits: [
+      {
+        title: "Circuit 1", muscles: "Chest · Back · Quads",
+        ex: [
+          { n: "Barbell Bench Press",          m: "Chest",              r: "8–10",       star: 1, gif: "pectorals/barbell-bench-press" },
+          { n: "Barbell Row (Overhand)",        m: "Back",               r: "8–10",       star: 1, gif: "upper-back/barbell-bent-over-row" },
+          { n: "Barbell Back Squat",            m: "Quads",              r: "8–10",       star: 1, gif: "quads/barbell-wide-squat" },
+        ]
+      },
+      {
+        title: "Circuit 2", muscles: "Shoulders · Biceps · Hamstrings",
+        ex: [
+          { n: "Barbell Overhead Press",        m: "Shoulders",          r: "8–10",       star: 1, gif: "delts/barbell-seated-overhead-press" },
+          { n: "Barbell Curl",                  m: "Biceps",             r: "10–12",              gif: "biceps/barbell-curl" },
+          { n: "Barbell Romanian Deadlift",     m: "Hamstrings",         r: "10–12",      star: 1, gif: "glutes/barbell-romanian-deadlift" },
+        ]
+      },
+      {
+        title: "Circuit 3", muscles: "Triceps · Mid-Back · Calves",
+        ex: [
+          { n: "Barbell Skull Crushers",        m: "Triceps",            r: "10–12",              gif: "triceps/barbell-lying-triceps-extension" },
+          { n: "Seated Cable Row (Close)",      m: "Mid-Back",           r: "10–12",              gif: "upper-back/cable-seated-row" },
+          { n: "Standing Calf Raise",           m: "Calves",             r: "15–20",              gif: "calves/dumbbell-standing-calf-raise" },
+        ]
+      },
+    ],
+    abs: [
+      { n: "Cable Crunch",                      m: "Upper Abs",          r: "15–20",              gif: "abs/cable-kneeling-crunch" },
+      { n: "Hanging Leg Raise",                 m: "Lower Abs",          r: "12–15",              gif: "abs/hanging-leg-raise" },
+      { n: "Plank",                             m: "Core",               r: "30–45 sec",          gif: "abs/weighted-front-plank" },
+    ]
+  },
+
+  /* ───────────────────────── DAY 2 ───────────────────────── */
+  {
+    day: 2, week: 1, weekday: "Tuesday",
+    circuits: [
+      {
+        title: "Circuit 1", muscles: "Back · Chest · Hamstrings",
+        ex: [
+          { n: "Lat Pulldown (Wide Grip)",      m: "Back / Lats",        r: "10–12",              gif: "lats/cable-pulldown" },
+          { n: "Incline Dumbbell Press",         m: "Chest (Upper)",      r: "10–12",              gif: "pectorals/dumbbell-incline-bench-press" },
+          { n: "Lying Leg Curl",                m: "Hamstrings",         r: "12–15",              gif: "hamstrings/lever-lying-leg-curl", alt: "Cable Leg Curl (ankle attachment)", altGif: "hamstrings/lever-lying-leg-curl" },
+        ]
+      },
+      {
+        title: "Circuit 2", muscles: "Biceps · Triceps · Quads",
+        ex: [
+          { n: "Alternating Dumbbell Curl",     m: "Biceps",             r: "10–12",              gif: "biceps/dumbbell-alternate-biceps-curl" },
+          { n: "Cable Triceps Pushdown",        m: "Triceps",            r: "12–15",              gif: "triceps/cable-pushdown" },
+          { n: "Leg Press",                     m: "Quads / Glutes",     r: "12–15",              gif: "quads/lever-alternate-leg-press" },
+        ]
+      },
+      {
+        title: "Circuit 3", muscles: "Shoulders · Glutes · Calves",
+        ex: [
+          { n: "Dumbbell Lateral Raise",        m: "Shoulders (Side)",   r: "12–15",              gif: "delts/dumbbell-lateral-raise" },
+          { n: "Barbell Hip Thrust",            m: "Glutes",             r: "12–15",      star: 1, gif: "glutes/barbell-glute-bridge-two-legs-on-bench-male" },
+          { n: "Seated Calf Raise",             m: "Calves (Soleus)",    r: "15–20",              gif: "calves/lever-seated-calf-raise" },
+        ]
+      },
+    ],
+    abs: [
+      { n: "Decline Bench Crunch",              m: "Upper Abs",          r: "15–20",              gif: "abs/decline-crunch" },
+      { n: "Russian Twist with Plate",          m: "Obliques",           r: "20 (10 e/s)",        gif: "abs/russian-twist" },
+      { n: "Bicycle Crunch",                    m: "Abs + Obliques",     r: "20 (10 e/s)",        gif: "abs/cross-body-crunch" },
+    ]
+  },
+
+  /* ───────────────────────── DAY 3 ───────────────────────── */
+  {
+    day: 3, week: 1, weekday: "Wednesday",
+    circuits: [
+      {
+        title: "Circuit 1", muscles: "Quads · Shoulders · Back",
+        ex: [
+          { n: "Dumbbell Lunges",               m: "Quads / Glutes",     r: "12 (6 e/s)",         gif: "quads/dumbbell-step-up-lunge" },
+          { n: "Arnold Press",                  m: "Shoulders (All)",    r: "10–12",              gif: "delts/dumbbell-arnold-press" },
+          { n: "Pull-Ups",                      m: "Back / Biceps",      r: "To failure",  star: 1, gif: "lats/pull-up" },
+        ]
+      },
+      {
+        title: "Circuit 2", muscles: "Hamstrings · Chest · Triceps",
+        ex: [
+          { n: "Conventional Deadlift",         m: "Hamstrings / Back",  r: "6–8",         star: 1, gif: "glutes/barbell-deadlift" },
+          { n: "Flat Dumbbell Fly",             m: "Chest",              r: "12–15",              gif: "pectorals/dumbbell-fly" },
+          { n: "Bench Dips",                    m: "Triceps",            r: "12–15",              gif: "triceps/bench-dip-knees-bent" },
+        ]
+      },
+      {
+        title: "Circuit 3", muscles: "Biceps · Calves · Lower Back",
+        ex: [
+          { n: "Hammer Curl",                   m: "Biceps / Brachialis", r: "12–15",             gif: "biceps/dumbbell-hammer-curl" },
+          { n: "Leg Press Calf Raise",          m: "Calves",             r: "15–20",              gif: "calves/lever-seated-calf-press" },
+          { n: "Hyperextensions",               m: "Lower Back",         r: "15–20",              gif: "spine/hyperextension" },
+        ]
+      },
+    ],
+    abs: [
+      { n: "Ab Wheel Rollout",                  m: "Abs / Core",         r: "10–15",              gif: "abs/wheel-rollerout" },
+      { n: "Oblique Crunch",                    m: "Obliques",           r: "15 e/s",             gif: "abs/oblique-crunches-floor" },
+      { n: "Machine Crunch",                    m: "Upper Abs",          r: "15–20",              gif: "abs/cable-kneeling-crunch", alt: "Cable Crunch", altGif: "abs/cable-kneeling-crunch" },
+    ]
+  },
+
+  /* ───────────────────────── DAY 4 ───────────────────────── */
+  {
+    day: 4, week: 1, weekday: "Thursday",
+    circuits: [
+      {
+        title: "Circuit 1", muscles: "Chest · Glutes · Biceps",
+        ex: [
+          { n: "Barbell Decline Press",         m: "Chest (Lower)",      r: "8–10",               gif: "pectorals/barbell-decline-bench-press" },
+          { n: "Barbell Hip Thrust",            m: "Glutes",             r: "12–15",      star: 1, gif: "glutes/barbell-glute-bridge-two-legs-on-bench-male" },
+          { n: "Preacher Curl",                 m: "Biceps",             r: "10–12",              gif: "biceps/barbell-preacher-curl", alt: "Incline Dumbbell Curl", altGif: "biceps/dumbbell-incline-curl" },
+        ]
+      },
+      {
+        title: "Circuit 2", muscles: "Back · Quads · Shoulders",
+        ex: [
+          { n: "Lat Pulldown (Close Grip)",     m: "Back / Lats",        r: "10–12",              gif: "lats/cable-lateral-pulldown-with-v-bar" },
+          { n: "Leg Extension",                 m: "Quads",              r: "12–15",              gif: "quads/lever-leg-extension", alt: "Dumbbell Step-Up", altGif: "glutes/dumbbell-step-up" },
+          { n: "Barbell Upright Row",           m: "Shoulders / Traps",  r: "12–15",              gif: "delts/barbell-upright-row" },
+        ]
+      },
+      {
+        title: "Circuit 3", muscles: "Triceps · Glutes · Calves",
+        ex: [
+          { n: "Overhead Dumbbell Triceps Ext.",m: "Triceps",            r: "12–15",              gif: "triceps/dumbbell-standing-triceps-extension" },
+          { n: "Cable Glute Kickback",          m: "Glutes",             r: "15 e/s",             gif: "glutes/cable-standing-hip-extension" },
+          { n: "Single-Leg Calf Raise",         m: "Calves",             r: "15–20 e/s",          gif: "calves/dumbbell-single-leg-calf-raise" },
+        ]
+      },
+    ],
+    abs: [
+      { n: "Lying Leg Raise",                   m: "Lower Abs",          r: "15–20",              gif: "abs/lying-leg-hip-raise" },
+      { n: "Cable Crunch",                      m: "Upper Abs",          r: "15–20",              gif: "abs/cable-kneeling-crunch" },
+      { n: "Side Plank",                        m: "Obliques",           r: "30 sec e/s",         gif: "abs/side-bridge-v-2" },
+    ]
+  },
+
+  /* ───────────────────────── DAY 5 ───────────────────────── */
+  {
+    day: 5, week: 1, weekday: "Friday",
+    circuits: [
+      {
+        title: "Circuit 1", muscles: "Back · Chest · Quads",
+        ex: [
+          { n: "Single-Arm Dumbbell Row",       m: "Back",               r: "10–12 e/s",          gif: "upper-back/dumbbell-one-arm-bent-over-row" },
+          { n: "Cable Crossover",               m: "Chest",              r: "12–15",              gif: "pectorals/cable-middle-fly" },
+          { n: "Goblet Squat",                  m: "Quads / Glutes",     r: "12–15",              gif: "quads/dumbbell-goblet-squat" },
+        ]
+      },
+      {
+        title: "Circuit 2", muscles: "Triceps · Shoulders · Hamstrings",
+        ex: [
+          { n: "Triceps Rope Pushdown",         m: "Triceps",            r: "12–15",              gif: "triceps/cable-pushdown-with-rope-attachment" },
+          { n: "Dumbbell Front Raise",          m: "Shoulders (Front)",  r: "12–15",              gif: "delts/dumbbell-front-raise" },
+          { n: "Seated Leg Curl",               m: "Hamstrings",         r: "12–15",              gif: "hamstrings/lever-seated-leg-curl", alt: "Cable Leg Curl (ankle attachment)", altGif: "hamstrings/lever-lying-leg-curl" },
+        ]
+      },
+      {
+        title: "Circuit 3", muscles: "Biceps · Rear Deltoid · Calves",
+        ex: [
+          { n: "Concentration Curl",            m: "Biceps",             r: "12–15 e/s",          gif: "biceps/dumbbell-concentration-curl" },
+          { n: "Face Pull",                     m: "Rear Delt / Traps",  r: "15–20",              gif: "delts/cable-rear-delt-row-with-rope" },
+          { n: "Barbell Calf Raise",            m: "Calves",             r: "15–20",              gif: "calves/barbell-standing-calf-raise" },
+        ]
+      },
+    ],
+    abs: [
+      { n: "Bicycle Crunch",                    m: "Abs + Obliques",     r: "20 (10 e/s)",        gif: "abs/cross-body-crunch" },
+      { n: "Dragon Flag",                       m: "Full Core",          r: "8–12",               gif: "abs/flag" },
+      { n: "Plank",                             m: "Core",               r: "40–60 sec",          gif: "abs/weighted-front-plank" },
+    ]
+  },
+
+  /* ───────────────────────── DAY 6 ───────────────────────── */
+  {
+    day: 6, week: 2, weekday: "Monday",
+    circuits: [
+      {
+        title: "Circuit 1", muscles: "Chest · Back · Hamstrings",
+        ex: [
+          { n: "Dumbbell Bench Press",          m: "Chest",              r: "10–12",              gif: "pectorals/dumbbell-bench-press" },
+          { n: "Lat Pulldown (Underhand)",      m: "Back / Biceps",      r: "10–12",              gif: "lats/chin-up" },
+          { n: "Dumbbell Romanian Deadlift",    m: "Hamstrings",         r: "10–12",      star: 1, gif: "glutes/dumbbell-romanian-deadlift" },
+        ]
+      },
+      {
+        title: "Circuit 2", muscles: "Shoulders · Triceps · Quads",
+        ex: [
+          { n: "Seated Dumbbell Press",         m: "Shoulders",          r: "10–12",              gif: "delts/dumbbell-seated-shoulder-press" },
+          { n: "Parallel Bar Dips (Triceps)",   m: "Triceps",            r: "10–12",              gif: "triceps/triceps-dip" },
+          { n: "Hack Squat",                    m: "Quads",              r: "10–12",              gif: "glutes/sled-hack-squat", alt: "Barbell Front Squat", altGif: "glutes/barbell-front-squat" },
+        ]
+      },
+      {
+        title: "Circuit 3", muscles: "Biceps · Glutes · Calves",
+        ex: [
+          { n: "Low Cable Curl",                m: "Biceps",             r: "12–15",              gif: "biceps/cable-curl" },
+          { n: "Barbell Glute Bridge",          m: "Glutes",             r: "12–15",              gif: "glutes/barbell-glute-bridge" },
+          { n: "Seated Calf Raise",             m: "Calves (Soleus)",    r: "15–20",              gif: "calves/lever-seated-calf-raise" },
+        ]
+      },
+    ],
+    abs: [
+      { n: "Machine Crunch",                    m: "Upper Abs",          r: "15–20",              gif: "abs/cable-kneeling-crunch", alt: "Cable Crunch", altGif: "abs/cable-kneeling-crunch" },
+      { n: "Ab Wheel Rollout",                  m: "Abs / Core",         r: "10–15",              gif: "abs/wheel-rollerout" },
+      { n: "Plank",                             m: "Core",               r: "40–60 sec",          gif: "abs/weighted-front-plank" },
+    ]
+  },
+
+  /* ───────────────────────── DAY 7 ───────────────────────── */
+  {
+    day: 7, week: 2, weekday: "Tuesday",
+    circuits: [
+      {
+        title: "Circuit 1", muscles: "Back · Quads · Shoulders",
+        ex: [
+          { n: "Barbell Row (Underhand)",       m: "Back",               r: "8–10",       star: 1, gif: "upper-back/barbell-reverse-grip-bent-over-row" },
+          { n: "Barbell Back Squat",            m: "Quads",              r: "8–10",       star: 1, gif: "quads/barbell-wide-squat" },
+          { n: "Cable Lateral Raise",           m: "Shoulders (Side)",   r: "12–15",              gif: "delts/cable-lateral-raise" },
+        ]
+      },
+      {
+        title: "Circuit 2", muscles: "Chest · Hamstrings · Triceps",
+        ex: [
+          { n: "Incline Barbell Press",         m: "Chest (Upper)",      r: "8–10",               gif: "pectorals/barbell-incline-bench-press" },
+          { n: "Standing Single-Leg Curl",      m: "Hamstrings",         r: "12–15 e/s",          gif: "hamstrings/lever-lying-leg-curl", alt: "Cable Leg Curl (ankle attachment)", altGif: "hamstrings/lever-lying-leg-curl" },
+          { n: "Dumbbell Skull Crushers",       m: "Triceps",            r: "10–12",              gif: "triceps/dumbbell-lying-triceps-extension" },
+        ]
+      },
+      {
+        title: "Circuit 3", muscles: "Biceps · Calves · Back",
+        ex: [
+          { n: "EZ Bar Curl",                   m: "Biceps",             r: "10–12",              gif: "biceps/ez-barbell-curl" },
+          { n: "Leg Press Calf Raise",          m: "Calves",             r: "15–20",              gif: "calves/lever-seated-calf-press" },
+          { n: "Dumbbell Pullover",             m: "Back / Serratus",    r: "12–15",              gif: "pectorals/dumbbell-pullover" },
+        ]
+      },
+    ],
+    abs: [
+      { n: "Decline Bench Crunch",              m: "Upper Abs",          r: "15–20",              gif: "abs/decline-crunch" },
+      { n: "Parallel Bar Leg Raise",            m: "Lower Abs",          r: "12–15",              gif: "abs/hanging-leg-raise" },
+      { n: "Russian Twist with Plate",          m: "Obliques",           r: "20 (10 e/s)",        gif: "abs/russian-twist" },
+    ]
+  },
+
+  /* ───────────────────────── DAY 8 ───────────────────────── */
+  {
+    day: 8, week: 2, weekday: "Wednesday",
+    circuits: [
+      {
+        title: "Circuit 1", muscles: "Quads · Chest · Biceps",
+        ex: [
+          { n: "Leg Press",                     m: "Quads / Glutes",     r: "12–15",              gif: "quads/lever-alternate-leg-press" },
+          { n: "Chest Dips",                    m: "Chest / Triceps",    r: "10–12",              gif: "pectorals/chest-dip" },
+          { n: "EZ Bar Curl",                   m: "Biceps",             r: "10–12",              gif: "biceps/ez-barbell-curl" },
+        ]
+      },
+      {
+        title: "Circuit 2", muscles: "Hamstrings · Back · Shoulders",
+        ex: [
+          { n: "Barbell Good Mornings",         m: "Hamstrings / Back",  r: "12–15",              gif: "hamstrings/barbell-good-morning" },
+          { n: "Neutral-Grip Pull-Ups",         m: "Back / Biceps",      r: "To failure",  star: 1, gif: "lats/pull-up" },
+          { n: "Arnold Press",                  m: "Shoulders (All)",    r: "10–12",              gif: "delts/dumbbell-arnold-press" },
+        ]
+      },
+      {
+        title: "Circuit 3", muscles: "Triceps · Glutes · Calves",
+        ex: [
+          { n: "Dumbbell Triceps Kickback",     m: "Triceps",            r: "12–15 e/s",          gif: "triceps/dumbbell-kickback" },
+          { n: "Bodyweight Hip Thrust",         m: "Glutes",             r: "15–20",              gif: "glutes/glute-bridge-two-legs-on-bench-male" },
+          { n: "Standing Calf Raise",           m: "Calves",             r: "15–20",              gif: "calves/dumbbell-standing-calf-raise" },
+        ]
+      },
+    ],
+    abs: [
+      { n: "Oblique Crunch",                    m: "Obliques",           r: "15 e/s",             gif: "abs/oblique-crunches-floor" },
+      { n: "Bicycle Crunch",                    m: "Abs + Obliques",     r: "20 (10 e/s)",        gif: "abs/cross-body-crunch" },
+      { n: "Plank Shoulder Tap",                m: "Core / Stability",   r: "10 e/s",             gif: "abs/weighted-front-plank" },
+    ]
+  },
+
+  /* ───────────────────────── DAY 9 ───────────────────────── */
+  {
+    day: 9, week: 2, weekday: "Thursday",
+    circuits: [
+      {
+        title: "Circuit 1", muscles: "Chest · Back · Quads",
+        ex: [
+          { n: "Pec Deck Fly",                  m: "Chest",              r: "12–15",              gif: "pectorals/lever-seated-fly", alt: "Flat Dumbbell Fly", altGif: "pectorals/dumbbell-fly" },
+          { n: "Seated Cable Row (Wide Grip)",  m: "Back",               r: "10–12",              gif: "upper-back/cable-seated-wide-grip-row" },
+          { n: "Barbell Lunges",                m: "Quads / Glutes",     r: "12 (6 e/s)",         gif: "quads/barbell-single-leg-split-squat" },
+        ]
+      },
+      {
+        title: "Circuit 2", muscles: "Shoulders · Glutes · Biceps",
+        ex: [
+          { n: "Dumbbell Upright Row",          m: "Shoulders / Traps",  r: "12–15",              gif: "delts/dumbbell-upright-row" },
+          { n: "Resistance Band Hip Thrust",    m: "Glutes",             r: "15–20",              gif: "glutes/glute-bridge-two-legs-on-bench-male" },
+          { n: "Cable Hammer Curl",             m: "Biceps / Brachialis", r: "12–15",             gif: "biceps/cable-hammer-curl-with-rope" },
+        ]
+      },
+      {
+        title: "Circuit 3", muscles: "Triceps · Lower Back · Calves",
+        ex: [
+          { n: "Triceps Rope Pushdown",         m: "Triceps",            r: "12–15",              gif: "triceps/cable-pushdown-with-rope-attachment" },
+          { n: "Hyperextensions",               m: "Lower Back",         r: "15–20",              gif: "spine/hyperextension" },
+          { n: "Single-Leg Calf Raise",         m: "Calves",             r: "15–20 e/s",          gif: "calves/dumbbell-single-leg-calf-raise" },
+        ]
+      },
+    ],
+    abs: [
+      { n: "Cable Crunch",                      m: "Upper Abs",          r: "15–20",              gif: "abs/cable-kneeling-crunch" },
+      { n: "Ab Wheel Rollout",                  m: "Abs / Core",         r: "10–15",              gif: "abs/wheel-rollerout" },
+      { n: "Hanging Leg Raise",                 m: "Lower Abs",          r: "12–15",              gif: "abs/hanging-leg-raise" },
+    ]
+  },
+
+  /* ───────────────────────── DAY 10 ───────────────────────── */
+  {
+    day: 10, week: 2, weekday: "Friday",
+    circuits: [
+      {
+        title: "Circuit 1", muscles: "Back · Chest · Quads",
+        ex: [
+          { n: "Conventional Deadlift",         m: "Back / Hamstrings",  r: "6–8",        star: 1, gif: "glutes/barbell-deadlift" },
+          { n: "Barbell Bench Press",           m: "Chest",              r: "8–10",       star: 1, gif: "pectorals/barbell-bench-press" },
+          { n: "Leg Extension",                 m: "Quads",              r: "12–15",              gif: "quads/lever-leg-extension", alt: "Dumbbell Step-Up", altGif: "glutes/dumbbell-step-up" },
+        ]
+      },
+      {
+        title: "Circuit 2", muscles: "Shoulders · Hamstrings · Biceps",
+        ex: [
+          { n: "Dumbbell Lateral Raise",        m: "Shoulders (Side)",   r: "12–15",              gif: "delts/dumbbell-lateral-raise" },
+          { n: "Lying Leg Curl",                m: "Hamstrings",         r: "12–15",              gif: "hamstrings/lever-lying-leg-curl", alt: "Cable Leg Curl (ankle attachment)", altGif: "hamstrings/lever-lying-leg-curl" },
+          { n: "Incline Dumbbell Curl",         m: "Biceps",             r: "10–12",              gif: "biceps/dumbbell-incline-curl" },
+        ]
+      },
+      {
+        title: "Circuit 3", muscles: "Triceps · Glutes · Calves",
+        ex: [
+          { n: "Overhead Cable Triceps Ext.",   m: "Triceps",            r: "12–15",              gif: "triceps/cable-overhead-triceps-extension-rope-attachment" },
+          { n: "Machine Glute Kickback",        m: "Glutes",             r: "15 e/s",             gif: "glutes/cable-standing-hip-extension", alt: "Cable Glute Kickback", altGif: "glutes/cable-standing-hip-extension" },
+          { n: "Barbell Calf Raise",            m: "Calves",             r: "15–20",              gif: "calves/barbell-standing-calf-raise" },
+        ]
+      },
+    ],
+    abs: [
+      { n: "Bicycle Crunch",                    m: "Abs + Obliques",     r: "20 (10 e/s)",        gif: "abs/cross-body-crunch" },
+      { n: "Plank",                             m: "Core",               r: "40–60 sec",          gif: "abs/weighted-front-plank" },
+      { n: "Machine Crunch",                    m: "Upper Abs",          r: "15–20",              gif: "abs/cable-kneeling-crunch", alt: "Cable Crunch", altGif: "abs/cable-kneeling-crunch" },
+    ]
+  },
+];
+
+// ──────────────────────────── ALT COOKIE ────────────────────────────
+function getAltCookie() {
+  const m = document.cookie.match(/(?:^|;\s*)gymAlt=([^;]*)/);
+  if (!m) return {};
+  try { return JSON.parse(decodeURIComponent(m[1])); } catch { return {}; }
+}
+function setAltCookie(obj) {
+  const exp = new Date(); exp.setFullYear(exp.getFullYear() + 1);
+  document.cookie = `gymAlt=${encodeURIComponent(JSON.stringify(obj))};expires=${exp.toUTCString()};path=/;SameSite=Lax`;
+}
+function getAltState(key) { return !!getAltCookie()[key]; }
+function toggleAlt(key) {
+  const c = getAltCookie();
+  if (c[key]) delete c[key]; else c[key] = 1;
+  setAltCookie(c);
+  renderDay(true);
+}
+
+// ──────────────────────────── STATE & RENDER ────────────────────────────
+let currentDay  = 1;
+let currentWeek = 1;
+
+const CIRCUIT_CLASS = ["c1", "c2", "c3", "cabs"];
+
+function switchWeek(week) {
+  currentWeek = week;
+  const firstDay = ROUTINE.find(d => d.week === week);
+  currentDay = firstDay ? firstDay.day : 1;
+  document.getElementById("w1btn").classList.toggle("active", week === 1);
+  document.getElementById("w2btn").classList.toggle("active", week === 2);
+  renderDayNav();
+  renderDay();
+}
+
+function switchDay(day) {
+  currentDay = day;
+  renderDayNav();
+  renderDay();
+}
+
+function renderDayNav() {
+  const days = ROUTINE.filter(d => d.week === currentWeek);
+  document.getElementById("dayNav").innerHTML = days.map(d => `
+    <button class="day-pill${d.day === currentDay ? " active" : ""}" onclick="switchDay(${d.day})">
+      Day ${d.day}
+      <span class="pill-sub">${d.weekday.slice(0, 3)}</span>
+    </button>
+  `).join("");
+}
+
+function exHTML(e, idx, day, cIdx, eIdx) {
+  const key = `d${day}-c${cIdx}-e${eIdx}`;
+  const useAlt = !!(e.alt && getAltState(key));
+  const name = useAlt ? e.alt : e.n;
+  const gif  = useAlt ? (e.altGif || e.gif) : e.gif;
+  const url  = `${BASE}/${gif}.gif`;
+  const toggleBtn = e.alt
+    ? `<button class="alt-toggle${useAlt ? ' is-alt' : ''}" onclick="toggleAlt('${key}')">${useAlt ? '↩ Main' : '↔ Alt'}</button>`
+    : '';
+  return `
+    <div class="ex-item">
+      <div class="ex-num">${idx}</div>
+      <div class="ex-gif">
+        <img src="${url}" alt="${name}" loading="lazy"
+          onerror="this.style.display='none';this.parentNode.querySelector('.gif-fallback').style.display='flex'">
+        <div class="gif-fallback">💪<span>No GIF</span></div>
+      </div>
+      <div class="ex-info">
+        <div class="ex-name">
+          ${e.star ? '<span class="star-icon">★</span>' : ""}${name}${toggleBtn}
+        </div>
+        <div class="ex-muscle">${e.m}</div>
+        <div class="ex-reps">${e.r}</div>
+      </div>
+    </div>`;
+}
+
+function circuitHTML(c, cIdx, day) {
+  const cls = CIRCUIT_CLASS[cIdx] || "c1";
+  const isAbs = cls === "cabs";
+  const metaRight = isAbs
+    ? `<span class="sets-pill">3 sets</span><span class="sep">·</span><span>0 sec rest between exercises</span>`
+    : `<span class="sets-pill">3 sets</span><span class="sep">·</span><span>0 sec between exercises</span><span class="sep">·</span><span>1 min between sets</span>`;
+  return `
+    <div class="circuit ${cls}">
+      <div class="circuit-header">
+        <div>
+          <div>${c.title}</div>
+          <div class="ch-muscles">${c.muscles}</div>
+        </div>
+      </div>
+      <div class="circuit-meta">${metaRight}</div>
+      <div class="exercise-list">
+        ${c.ex.map((e, i) => exHTML(e, i + 1, day, cIdx, i)).join("")}
+      </div>
+    </div>`;
+}
+
+function renderDay(preserveScroll = false) {
+  const data = ROUTINE.find(d => d.day === currentDay);
+  if (!data) return;
+
+  const circuitsHtml = data.circuits
+    .map((c, i) => circuitHTML(c, i, data.day))
+    .join("");
+
+  const absCircuit = {
+    title: "Ab Circuit",
+    muscles: "Core · Abs · Obliques",
+    ex: data.abs,
+  };
+  const absHtml = circuitHTML(absCircuit, 3, data.day);
+
+  document.getElementById("content").innerHTML = `
+    <div class="day-header">
+      <h2>Day ${data.day} — ${data.weekday}</h2>
+      <span class="cardio-note">🏃 Start with 30 min treadmill cardio</span>
+    </div>
+    ${circuitsHtml}
+    ${absHtml}
+  `;
+  if (!preserveScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ── Boot ──
+renderDayNav();
+renderDay();
+</script>
+</body>
+</html>
